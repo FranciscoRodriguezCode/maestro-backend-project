@@ -1,0 +1,23 @@
+from flask import Flask
+from .extensions import db, migrate
+from .config import DevelopmentConfig, TestingConfig, ProductionConfig
+
+def create_app(config_name=None):
+    app = Flask(__name__)
+
+    if config_name == 'development' or config_name is None:
+        app.config.from_object(DevelopmentConfig)
+        print("APP_NAME from config:", app.config['APP_NAME'])
+    elif config_name == 'testing':
+        app.config.from_object(TestingConfig)
+    elif config_name == 'production':
+        app.config.from_object(ProductionConfig)
+    else:
+        app.config.from_object(DevelopmentConfig)
+
+    db.init_app(app)
+    migrate.init_app(app, db)
+
+    from .main import test_bp
+    app.register_blueprint(test_bp)
+    return app
