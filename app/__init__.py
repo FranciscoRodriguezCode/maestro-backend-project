@@ -1,4 +1,5 @@
 from flask import Flask
+from . import models
 from .extensions import db, migrate
 from .config import DevelopmentConfig, TestingConfig, ProductionConfig
 
