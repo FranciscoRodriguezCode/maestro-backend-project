@@ -3,6 +3,7 @@ from . import models
 from .extensions import db, migrate
 from .config import DevelopmentConfig, TestingConfig, ProductionConfig
 
+
 def create_app(config_name=None):
     app = Flask(__name__)
 

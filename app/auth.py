@@ -1,17 +1,59 @@
-from flask import Blueprint, request
+from flask import Blueprint, request, current_app, g
 from app.models import User
 from app.extensions import db
 from werkzeug.security import check_password_hash, generate_password_hash
+import jwt
+from datetime import datetime, timedelta
+from functools import wraps
 
 auth_bp = Blueprint('auth', __name__)
 
+def jwt_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        auth_header = request.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            return {
+                "error": {
+                    "code": "authorization_error",
+                    "message": "Authorization header with Bearer token is required"
+                }
+            }, 401
+
+        token = auth_header.split(" ", 1)[1].strip()
+
+        try:
+            payload = jwt.decode(token, current_app.config['JWT_SECRET_KEY'], algorithms=["HS256"])
+        except jwt.ExpiredSignatureError:
+            return {
+                "error": {
+                    "code": "token_expired",
+                    "message": "token has expired, please log in again"
+                }
+            }, 401
+        except jwt.InvalidTokenError:
+            return {
+                "error": {
+                    "code": "invalid_token",
+                    "message": "invalid token"
+                }
+            }, 401
+
+        user_id = int(payload["sub"])
+
+        g.current_user_id = user_id
+
+        return fn(*args, **kwargs)
+    return wrapper
+
+        
 @auth_bp.route('/auth/register', methods=['POST'])
 def register():
     data = request.get_json()
     if data is None:
         return {
             "error": {
-                "code": "validation_error",
+                "code": "validatio n_error",
                 "message": "request body must be valid JSON"
             }
          }, 400
@@ -103,7 +145,21 @@ def login():
             }
         }, 401
 
+    secret = current_app.config['JWT_SECRET_KEY']
+    lifetime = current_app.config['JWT_LIFETIME_SECONDS']
+
+    payload = {
+        "sub": str(user.id),
+        "role": "user",
+        "exp": datetime.utcnow() + timedelta(seconds=lifetime)
+    }
+    token = jwt.encode(payload, secret, algorithm="HS256")
+
     return {
-        "id": user.id,
-        "username": user.username
+        "access_token": token
     }, 200
+
+@auth_bp.route("/auth/secure-ping")
+@jwt_required
+def secure_ping():
+    return {"message": "pong", "user_id": g.current_user_id}, 200
