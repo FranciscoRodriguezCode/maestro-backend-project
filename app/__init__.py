@@ -25,4 +25,7 @@ def create_app(config_name=None):
 
     from .auth import auth_bp
     app.register_blueprint(auth_bp)
+
+    from .users import users_bp
+    app.register_blueprint(users_bp)
     return app
