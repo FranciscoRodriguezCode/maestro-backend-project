@@ -15,7 +15,7 @@ def jwt_required(fn):
         if not auth_header.startswith("Bearer "):
             return {
                 "error": {
-                    "code": "authorization_error",
+                    "code": "authorization_missing",
                     "message": "Authorization header with Bearer token is required"
                 }
             }, 401
@@ -53,7 +53,7 @@ def register():
     if data is None:
         return {
             "error": {
-                "code": "validatio n_error",
+                "code": "validation_error",
                 "message": "request body must be valid JSON"
             }
          }, 400
@@ -163,3 +163,21 @@ def login():
 @jwt_required
 def secure_ping():
     return {"message": "pong", "user_id": g.current_user_id}, 200
+
+@auth_bp.route("/auth/ping")
+@jwt_required
+def ping():
+    user= User.query.get(g.current_user_id)
+    if user is None:
+        return {"error": {
+            "code": "authentication_missing",
+            "message": "authentication is needed"
+            }}, 401
+
+    if user.role  != "admin":
+        return {"error": {
+            "code": "forbidden",
+            "message": "User does not have the required role"
+            }}, 403
+    else:
+        return {"message": "pong"}, 200
