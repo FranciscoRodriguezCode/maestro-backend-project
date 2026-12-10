@@ -28,4 +28,7 @@ def create_app(config_name=None):
 
     from .users import users_bp
     app.register_blueprint(users_bp)
+
+    from .habits import habits_bp
+    app.register_blueprint(habits_bp)
     return app
