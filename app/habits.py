@@ -85,3 +85,23 @@ def get_habits():
             for habit in habits
         ]
     }, 200
+
+@habits_bp.route('/habits/<int:habit_id>', methods=['GET'])
+@jwt_required
+def get_habit(habit_id):
+    habit = Habit.query.filter_by(id=habit_id).first()
+    if not habit:
+        return {
+            "error": {
+                "code": "habit_not_found",
+                "message": "Habit not found"
+            }
+        }, 404
+    return {
+        "id": habit.id,
+        "name": habit.name,
+        "description": habit.description,
+        "date": habit.date.isoformat(),
+        "time_of_day": habit.time_of_day,
+        "user_id": habit.user_id
+    }, 200
