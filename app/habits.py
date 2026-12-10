@@ -105,3 +105,67 @@ def get_habit(habit_id):
         "time_of_day": habit.time_of_day,
         "user_id": habit.user_id
     }, 200
+
+@habits_bp.route('/habits/<int:habit_id>', methods=['PUT'])
+@jwt_required
+def update_habit(habit_id):
+    habit = Habit.query.filter_by(id=habit_id).first()
+    if not habit:
+        return {
+            "error": {
+                "code": "habit_not_found",
+                "message": "Habit not found"
+            }
+        }, 404
+
+    data = request.get_json()
+    if data is None:
+        return {
+            "error": {
+                "code": "validation_error",
+                "message": "request body must be valid JSON"
+            }
+        }, 400
+
+    if 'name' in data:
+        habit.name = data['name']
+    if 'description' in data:
+        habit.description = data['description']
+    if 'date' in data:
+        try:
+            habit.date = datetime.strptime(data['date'], "%Y-%m-%d").date()
+        except ValueError:
+            return {
+                "error": {
+                    "code": "validation_error",
+                    "message": "date must be in YYYY-MM-DD format"
+                }
+            }, 400
+    if 'time_of_day' in data:
+        habit.time_of_day = data['time_of_day']
+
+    db.session.commit()
+    return {
+        "id": habit.id,
+        "name": habit.name,
+        "description": habit.description,
+        "date": habit.date.isoformat(),
+        "time_of_day": habit.time_of_day,
+        "user_id": habit.user_id
+    }, 200
+
+@habits_bp.route('/habits/<int:habit_id>', methods=['DELETE'])
+@jwt_required
+def delete_habit(habit_id):
+    habit = Habit.query.filter_by(id=habit_id).first()
+    if not habit:
+        return {
+            "error": {
+                "code": "habit_not_found",
+                "message": "Habit not found"
+            }
+        }, 404
+
+    db.session.delete(habit)
+    db.session.commit()
+    return {"message": "Habit deleted successfully"}, 200
