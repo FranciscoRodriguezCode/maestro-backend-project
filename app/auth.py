@@ -150,7 +150,7 @@ def login():
 
     payload = {
         "sub": str(user.id),
-        "role": "user",
+        "role": user.role,
         "exp": datetime.utcnow() + timedelta(seconds=lifetime)
     }
     token = jwt.encode(payload, secret, algorithm="HS256")
@@ -177,7 +177,7 @@ def ping():
     if user.role  != "admin":
         return {"error": {
             "code": "forbidden",
-            "message": "User does not have the required role"
+            "message": "user does not have the required role"
             }}, 403
     else:
         return {"message": "pong"}, 200

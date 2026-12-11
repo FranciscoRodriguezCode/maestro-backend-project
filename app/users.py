@@ -12,8 +12,8 @@ def get_my_profile():
     user = models.User.query.get(user_id)
     if not user:
         return {"error": {
-            "code": "user_not_found",
-            "message": "User not found"
+            "code": "not_found",
+            "message": "user not found"
             }}, 404
     return { 
         "id": user.id,
@@ -29,8 +29,8 @@ def update_my_profile():
     user = models.User.query.get(user_id)
     if not user:
         return {"error": {
-            "code": "user_not_found",
-            "message": "User not found"
+            "code": "not_found",
+            "message": "user not found"
             }}, 404
     
     data = request.get_json()

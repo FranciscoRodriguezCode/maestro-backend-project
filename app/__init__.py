@@ -31,4 +31,23 @@ def create_app(config_name=None):
 
     from .habits import habits_bp
     app.register_blueprint(habits_bp)
+
+    def handle_404(error):
+        return {
+            "error": {
+                "code": "not_found",
+                "message": "resource not found"
+            }
+        }, 404
+    app.register_error_handler(404, handle_404)
+
+    def handle_403(error):
+        return {
+            "error": {
+                "code": "forbidden",
+                "message": "you do not have permission to access this action"
+            }
+        }, 403
+    app.register_error_handler(403, handle_403)
+
     return app

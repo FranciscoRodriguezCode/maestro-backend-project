@@ -5,6 +5,7 @@ from app.auth import jwt_required
 from datetime import datetime
 
 habits_bp = Blueprint('habits', __name__)
+MAX_PER_PAGE = 50
 
 @habits_bp.route('/habits', methods=['POST'])
 @jwt_required
@@ -71,7 +72,54 @@ def create_habit():
 @habits_bp.route('/habits', methods=['GET'])
 @jwt_required
 def get_habits():
-    habits = Habit.query.filter_by(user_id=g.current_user_id).all()
+
+    page_str = request.args.get("page", "1")
+    per_page_str = request.args.get("per_page", "15")
+
+    try:
+        page = int(page_str)
+        per_page = int(per_page_str)
+    except ValueError:
+        return {
+            "error": {
+                "code": "validation_error",
+                "message": "page and per_page must be integers"
+            }
+        }, 400
+
+    if page < 1:
+        return {
+            "error": {
+                "code": "validation_error",
+                "message": "page must be greater than or equal to 1"
+            }
+        }, 400
+    
+    if per_page < 1 or per_page > MAX_PER_PAGE:
+        return {
+            "error": {
+                "code": "validation_error",
+                "message": f"per_page must be between 1 and {MAX_PER_PAGE}"
+            }
+        }, 400
+    
+    offset = (page - 1) * per_page
+
+    habits = (
+        Habit.query
+        .filter_by(user_id=g.current_user_id)
+        .order_by(Habit.id.asc())
+        .offset(offset)
+        .limit(per_page)
+    )
+
+    total = Habit.query.filter_by(user_id=g.current_user_id).count()
+
+    if total == 0:
+        pages = 0
+    else:
+        pages = (total + per_page - 1) // per_page
+
     return {
         "habits": [
             {
@@ -83,7 +131,11 @@ def get_habits():
                 "user_id": habit.user_id
             }
             for habit in habits
-        ]
+        ],
+        "page": page,
+        "per_page": per_page,
+        "total": total,
+        "pages": pages,
     }, 200
 
 @habits_bp.route('/habits/<int:habit_id>', methods=['GET'])
@@ -93,10 +145,18 @@ def get_habit(habit_id):
     if not habit:
         return {
             "error": {
-                "code": "habit_not_found",
-                "message": "Habit not found"
+                "code": "not_found",
+                "message": "habit not found"
             }
         }, 404
+    if habit.user_id != g.current_user_id:
+        return {
+            "error": {
+                "code": "forbidden",
+                "message": "you cannot access this habit"
+            }
+        }, 403
+    
     return {
         "id": habit.id,
         "name": habit.name,
@@ -113,10 +173,18 @@ def update_habit(habit_id):
     if not habit:
         return {
             "error": {
-                "code": "habit_not_found",
-                "message": "Habit not found"
+                "code": "not_found",
+                "message": "habit not found"
             }
         }, 404
+    
+    if habit.user_id != g.current_user_id:
+            return {
+                "error": {
+                    "code": "forbidden",
+                    "message": "you cannot access this habit"
+                }
+            }, 403
 
     data = request.get_json()
     if data is None:
@@ -161,10 +229,18 @@ def delete_habit(habit_id):
     if not habit:
         return {
             "error": {
-                "code": "habit_not_found",
-                "message": "Habit not found"
+                "code": "not_found",
+                "message": "habit not found"
             }
         }, 404
+
+    if habit.user_id != g.current_user_id:
+            return {
+                "error": {
+                    "code": "forbidden",
+                    "message": "you cannot access this habit"
+                }
+            }, 403
 
     db.session.delete(habit)
     db.session.commit()
